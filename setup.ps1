@@ -5,8 +5,11 @@
 # ==================================================================
 
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
+# Guarda as configuracoes da sessao para restaura-las no final (o iex roda na sessao atual)
+$PrefErroOriginal      = $ErrorActionPreference
+$PrefProgressoOriginal = $ProgressPreference
 $ErrorActionPreference = 'Stop'
-$ProgressPreference    = 'SilentlyContinue'   # acelera o download
+$ProgressPreference    = 'SilentlyContinue'   # remove a barra de progresso: downloads bem mais rapidos
 
 # ------------------------------------------------------------------
 # 1. CONFIGURACAO - PREENCHA AQUI
@@ -15,14 +18,18 @@ $ProgressPreference    = 'SilentlyContinue'   # acelera o download
 # Args  : argumentos de instalacao silenciosa (variam por instalador!)
 # Sha256: opcional, mas recomendado (Get-FileHash arquivo.exe -Algorithm SHA256)
 $Programas = @(
-    #@{ Nome = 'Google Chrome'; Id = '1jHJCGzHzvVie-SuS0LYck6_hjnETYJNX'; Arquivo = 'ChromeSetup.exe'; Args = '/silent /install'; Sha256 = '' }
-    #@{ Nome = 'Programa 2'; Id = 'COLE_O_ID_AQUI'; Arquivo = 'programa2.msi'; Args = '';    Sha256 = '' }
-    # @{ Nome = 'Programa 3'; Id = '...'; Arquivo = 'programa3.exe'; Args = '/VERYSILENT /NORESTART'; Sha256 = '' }
+    @{ Nome = 'TeamViewer Host';    Id = '1qnJ7nM7LaoYAVPr1r9dltFyx4QwM5deW'; Arquivo = 'TeamViewer_Host_Setup.exe'; Args = '/S'; Sha256 = '' },
+    @{ Nome = 'CyberProtect Agent'; Id = '1tPf5FUT2Rc61GjT3RtC-ze_V8miDPtDo'; Arquivo = 'Hylink.CyberProtect_AgentForWindows_web.exe'; Args = ''; Sha256 = '' },
+    @{ Nome = 'Dell SupportAssist'; Id = '1O9it9GtmwvllqUkfH66ZWNoohO-XKt8o'; Arquivo = 'SupportAssistLauncher.exe'; Args = ''; Sha256 = ''; SomenteDell = $true }
 )
 
 # Programas com fonte oficial: instalados pelo winget (opcional)
 $Winget = @(
-    'Google.Chrome'
+    'Google.Chrome',
+    'Mozilla.Firefox',
+    'RARLab.WinRAR',
+    'Adobe.Acrobat.Reader.64-bit',
+    'Oracle.JavaRuntimeEnvironment'   # Java 8 (versao mais recente da 8)
 )
 
 $TempDir = 'C:\TempInstaladores'
@@ -51,8 +58,8 @@ function Install-Programa {
     param($Programa, [string]$Caminho)
 
     if ($Caminho -like '*.msi') {
-        $args = "/i `"$Caminho`" /qn /norestart $($Programa.Args)"
-        $p = Start-Process msiexec.exe -ArgumentList $args -Wait -PassThru
+        $msiArgs = "/i `"$Caminho`" /qn /norestart $($Programa.Args)"
+        $p = Start-Process msiexec.exe -ArgumentList $msiArgs -Wait -PassThru
     }
     elseif ($Programa.Args) {
         $p = Start-Process $Caminho -ArgumentList $Programa.Args -Wait -PassThru
@@ -77,11 +84,16 @@ Write-Host '==================================================' -ForegroundColor
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
     Write-Host '[-] Execute o PowerShell como Administrador.' -ForegroundColor Red
+    $ErrorActionPreference = $PrefErroOriginal
+    $ProgressPreference    = $PrefProgressoOriginal
     return
 }
 
 New-Item -ItemType Directory -Force -Path $TempDir, $LogDir | Out-Null
 Start-Transcript -Path (Join-Path $LogDir ("instalacao_{0:yyyyMMdd_HHmmss}.log" -f (Get-Date))) | Out-Null
+
+# Programas marcados com SomenteDell so sao instalados em maquinas Dell
+$ehDell = [bool]((Get-CimInstance Win32_ComputerSystem).Manufacturer -match 'Dell')
 
 $sucesso = @(); $falhas = @()
 
@@ -91,8 +103,12 @@ try {
     # --------------------------------------------------------------
     foreach ($prog in $Programas) {
         Write-Host "`n=> $($prog.Nome)" -ForegroundColor Yellow
+        if ($prog.SomenteDell -and -not $ehDell) {
+            Write-Host '   [i] Maquina nao e Dell. Ignorado.' -ForegroundColor Gray
+            continue
+        }
         try {
-            if ($prog.Id -like 'COLE_*') { throw 'ID do Drive nao preenchido.' }
+            if ($prog.Id -like 'COLE_*' -or $prog.Id -like 'ID_DO_*') { throw 'ID do Drive nao preenchido.' }
             $arq = Join-Path $TempDir $prog.Arquivo
 
             Write-Host '   Baixando...' -ForegroundColor Cyan
@@ -122,7 +138,7 @@ try {
         if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
             Write-Host '   [-] winget nao encontrado.' -ForegroundColor Red; $falhas += $id; continue
         }
-        winget install --id $id --exact --silent --accept-package-agreements --accept-source-agreements
+        winget install --id $id --exact --silent --disable-interactivity --accept-package-agreements --accept-source-agreements
         if ($LASTEXITCODE -eq 0) { $sucesso += $id } else { $falhas += $id }
     }
 }
@@ -138,6 +154,10 @@ finally {
     Write-Host "Log em: $LogDir" -ForegroundColor Gray
     Write-Host '==================================================' -ForegroundColor Cyan
     Stop-Transcript | Out-Null
+
+    # Restaura as configuracoes originais da sessao
+    $ErrorActionPreference = $PrefErroOriginal
+    $ProgressPreference    = $PrefProgressoOriginal
 }
 
 # ==================================================================
