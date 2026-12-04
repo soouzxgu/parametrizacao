@@ -15,7 +15,7 @@ $ProgressPreference    = 'SilentlyContinue'   # acelera o download
 # Args  : argumentos de instalacao silenciosa (variam por instalador!)
 # Sha256: opcional, mas recomendado (Get-FileHash arquivo.exe -Algorithm SHA256)
 $Programas = @(
-    @{ Nome = 'Google Chrome'; Id = '1jHJCGzHzvVie-SuS0LYck6_hjnETYJNX'; Arquivo = 'ChromeSetup.exe'; Args = 'Get-FileHash ChromeSetup.exe -Algorithm SHA256';  Sha256 = '' },
+    @{ Nome = 'Google Chrome'; Id = 'ID_DO_ARQUIVO_NO_DRIVE'; Arquivo = 'ChromeSetup.exe'; Args = '/silent /install'; Sha256 = '' }
     #@{ Nome = 'Programa 2'; Id = 'COLE_O_ID_AQUI'; Arquivo = 'programa2.msi'; Args = '';    Sha256 = '' }
     # @{ Nome = 'Programa 3'; Id = '...'; Arquivo = 'programa3.exe'; Args = '/VERYSILENT /NORESTART'; Sha256 = '' }
 )
