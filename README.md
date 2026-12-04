@@ -1,0 +1,2 @@
+# parametrizacao
+Parametrização Computador Deltime
