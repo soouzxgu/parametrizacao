@@ -19,7 +19,6 @@ $ProgressPreference    = 'SilentlyContinue'   # remove a barra de progresso: dow
 # Sha256: opcional, mas recomendado (Get-FileHash arquivo.exe -Algorithm SHA256)
 $Programas = @(
     @{ Nome = 'TeamViewer Host';    Id = '1qnJ7nM7LaoYAVPr1r9dltFyx4QwM5deW'; Arquivo = 'TeamViewer_Host_Setup.exe'; Args = '/S'; Sha256 = '' },
-    @{ Nome = 'CyberProtect Agent'; Id = '1tPf5FUT2Rc61GjT3RtC-ze_V8miDPtDo'; Arquivo = 'Hylink.CyberProtect_AgentForWindows_web.exe'; Args = ''; Sha256 = '' },
     @{ Nome = 'Dell SupportAssist'; Id = '1O9it9GtmwvllqUkfH66ZWNoohO-XKt8o'; Arquivo = 'SupportAssistLauncher.exe'; Args = ''; Sha256 = ''; SomenteDell = $true }
 )
 
